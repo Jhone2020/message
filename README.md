@@ -33,16 +33,17 @@
 
 ## 项目结构
 
+```
 src/main/java/com/yang/shixione/
-├── Controller/ # 接口层，处理HTTP请求
-├── Service/ # 业务逻辑层
-├── mapper/ # 数据访问层（MyBatis）
-├── entity/ # 数据库实体类
-├── DTO/ # 数据传输对象
-├── config/ # 配置类（JWT、Redis、RocketMQ）
-├── common/ # 公共组件（结果返回、异常处理）
-├── mq/ # 消息队列（生产者、消费者）
-└── util/ # 工具类（JWT、MD5）
+├── Controller/     # 接口层，处理HTTP请求
+├── Service/        # 业务逻辑层
+├── mapper/         # 数据访问层（MyBatis）
+├── entity/         # 数据库实体类
+├── DTO/            # 数据传输对象
+├── config/         # 配置类（JWT、Redis、RocketMQ）
+├── common/         # 公共组件（结果返回、异常处理）
+└── mq/             # 消息队列（生产者、消费者）
+```
 
 
 
