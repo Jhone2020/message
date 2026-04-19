@@ -31,7 +31,8 @@ public class MsgController {
     public ReturnResult<Void> sendMsg(@RequestBody MsgDTO msgDTO, HttpServletRequest request) {
         // 从Token获取当前登录用户ID（拦截器已解析并存入request）
         Long loginUserId = (Long) request.getAttribute("userId");
-        System.out.println("分支一的修改");
+
+        System.out.println("分支1的修改");
         // 如果前端没传接收人ID，默认发给登录用户自己
         if (msgDTO.getUserId() == null) {
             msgDTO.setUserId(loginUserId);
