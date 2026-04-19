@@ -68,7 +68,7 @@ public class MsgController {
         return ReturnResult.success(msgList);
     }
 
-    // 4. 单条消息标为已读（从Token取userId，修复拼写错误）
+    // 4. 单条消息标为已读
     @PostMapping("/read/{msgId}")
     public ReturnResult<Void> readMsg(@PathVariable Long msgId, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
