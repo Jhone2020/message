@@ -63,8 +63,6 @@ public class ReturnResult<T> {
         result.setData(null);
         return result;
     }
-
-    // 可选：常用业务错误快捷方法（面试加分）
     /**
      * 参数错误返回（固定400码）
      */
