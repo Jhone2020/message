@@ -80,6 +80,7 @@ public class MsgController {
             log.error("用户{}消息{}标为已读失败", userId, msgId, e);
             return ReturnResult.fail(e.getMessage());
         }
+
     }
 
     // 5. 全部消息标为已读（从Token取userId）
