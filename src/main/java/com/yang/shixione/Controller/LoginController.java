@@ -2,6 +2,7 @@ package com.yang.shixione.Controller;
 
 import com.yang.shixione.DTO.LoginDTO;
 import com.yang.shixione.DTO.LoginVO;
+import com.yang.shixione.Service.UserRegisterService;
 import com.yang.shixione.common.Result.ReturnResult;
 import com.yang.shixione.util.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class LoginController {
     @Autowired
     private JwtUtil jwtUtil;
+    @Autowired
+    UserRegisterService userRegisterService;
+
 
     /**
      * 模拟真实登录接口不用真实校验用户名密码
@@ -22,11 +26,13 @@ public class LoginController {
     @PostMapping("/login")
     public ReturnResult<LoginVO> login(@RequestBody LoginDTO loginDTO){
         //模拟校验（真实项目查询用户表校验）
-        if("admin".equals(loginDTO.getUsername()) && "123456".equals(loginDTO.getPassword())){
 
 
-            //模拟用户ID
-            Long userId=1001L;
+        if(userRegisterService.isExistsUser(loginDTO.getUsername(),loginDTO.getPassword())){
+
+
+            //获取用户ID
+            Long userId = userRegisterService.getuserId(loginDTO.getUsername());
 
             //生成JWt Token
 

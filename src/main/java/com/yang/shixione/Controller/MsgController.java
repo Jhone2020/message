@@ -72,7 +72,6 @@ public class MsgController {
     @PostMapping("/read/{msgId}")
     public ReturnResult<Void> readMsg(@PathVariable Long msgId, HttpServletRequest request) {
         Long userId = (Long) request.getAttribute("userId");
-        System.out.println("为什么我一修改代码推送就失败");
         try {
             userMsgService.readMsg(msgId, userId);
             log.info("用户{}消息{}标为已读成功", userId, msgId);
