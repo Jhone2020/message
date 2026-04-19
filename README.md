@@ -7,6 +7,8 @@
 - 用户登录（JWT 认证）
 - 发送/接收消息
 - 未读消息计数
+- 删除消息
+- 将消息标为已读
 
 ## 技术栈
 
@@ -20,7 +22,8 @@
 
 1. 修改 `application.yml` 中的数据库和 Redis 配置
 2. 启动 RocketMQ（NameServer + Broker）
-3. 运行 `ShixioneApplication.java`
+3. 启动 Redis
+4. 运行 `ShixioneApplication.java`
 
 ## 接口示例
 
