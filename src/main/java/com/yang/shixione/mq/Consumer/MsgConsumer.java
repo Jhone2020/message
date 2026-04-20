@@ -6,6 +6,7 @@ import com.yang.shixione.Service.UserMsgService;
 import com.yang.shixione.common.exception.MsgBusinessException;
 import com.yang.shixione.entity.UserMsg;
 import com.yang.shixione.util.Md5Util;
+import com.yang.shixione.websocket.MessageWebSocketHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
@@ -42,7 +43,8 @@ public class MsgConsumer implements RocketMQListener<MsgDTO> {
      */
     @Override
     public void onMessage(MsgDTO msgDTO) {
-        log.info("开始消费MQ消息，接收人ID:{},消息类型：{}", msgDTO.getUserId(), msgDTO.getMsgType());
+        log.info("开始消费MQ消息，发送者ID:{}, 接收人ID:{}, 消息类型：{}",
+                msgDTO.getSenduserId(), msgDTO.getUserId(), msgDTO.getMsgType());
 
         //1.前置校验：必传参数非空
         if (msgDTO.getUserId() == null || msgDTO.getMsgTitle() == null) {
@@ -50,7 +52,6 @@ public class MsgConsumer implements RocketMQListener<MsgDTO> {
             throw new MsgBusinessException(400, "消息参数异常：用户标题不能为空");
         }
 
-        // 2. 【修复】msgType为空时，强制给默认值 1
         Integer msgType = msgDTO.getMsgType();
         if (msgType == null) {
             msgType = 1;
@@ -74,7 +75,8 @@ public class MsgConsumer implements RocketMQListener<MsgDTO> {
         try{
             //消息入库（核心业务）
             UserMsg userMsg = new UserMsg();
-            userMsg.setUserId(msgDTO.getUserId());
+            userMsg.setUserId(msgDTO.getUserId());           // 接收者ID
+            userMsg.setSenduserId(msgDTO.getSenduserId());   // 发送者ID
             userMsg.setMsgTitle(msgDTO.getMsgTitle());
             userMsg.setMsgContent(msgDTO.getMsgContent());
 
@@ -86,17 +88,57 @@ public class MsgConsumer implements RocketMQListener<MsgDTO> {
             userMsg.setCreateTime(new Date());
             userMsg.setDelFlag(0);//未删除
             userMsgService.save(userMsg);
-            log.info("MQ消息消费成功，消息ID:{},接收人ID{}", userMsg.getId(), msgDTO.getUserId());
+            log.info("MQ消息消费成功，消息ID:{}, 发送者:{}, 接收人:{}",
+                    userMsg.getId(), msgDTO.getSenduserId(), msgDTO.getUserId());
+
             //未读消息加1
             msgUnreadCountService.incrUnread(msgDTO.getUserId());
+
+            // ⭐⭐⭐ WebSocket 实时推送消息给接收者（新增）⭐⭐⭐
+            sendWebSocketNotification(msgDTO);
+
         } catch (Exception e) {
             //消费失败，删除Redis幂等Key，允许重试
             stringRedisTemplate.delete(unique);
-            log.error("MQ消息消费失败，接收人ID:{}",msgDTO.getUserId());
+            log.error("MQ消息消费失败，接收人ID:{}", msgDTO.getUserId());
             throw new MsgBusinessException("消息消费失败："+e.getMessage());
         }
     }
 
+    /**
+     * WebSocket 实时推送消息给接收者
+     */
+    private void sendWebSocketNotification(MsgDTO msgDTO) {
+        try {
+            // 构建推送消息的 JSON 格式
+            String wsMessage = String.format(
+                    "{\"type\":\"new_msg\",\"senderId\":%d,\"senderName\":\"\",\"title\":\"%s\",\"content\":\"%s\",\"timestamp\":%d}",
+                    msgDTO.getSenduserId(),
+                    escapeJson(msgDTO.getMsgTitle()),
+                    escapeJson(msgDTO.getMsgContent()),
+                    System.currentTimeMillis()
+            );
+
+            // 推送给接收者
+            MessageWebSocketHandler.sendToUser(msgDTO.getUserId(), wsMessage);
+            log.info("WebSocket 消息已推送，接收者: {}", msgDTO.getUserId());
+        } catch (Exception e) {
+            // WebSocket 推送失败不影响消息存储，只记录日志
+            log.error("WebSocket 推送失败，接收者: {}, 错误: {}", msgDTO.getUserId(), e.getMessage());
+        }
+    }
+
+    /**
+     * 转义 JSON 字符串中的特殊字符
+     */
+    private String escapeJson(String str) {
+        if (str == null) return "";
+        return str.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r")
+                .replace("\t", "\\t");
+    }
 
     /**
      * 生成唯一标识（用于幂等性）

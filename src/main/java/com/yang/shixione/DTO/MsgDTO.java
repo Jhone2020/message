@@ -16,4 +16,5 @@ public class MsgDTO implements Serializable {
     private Integer msgType; // 对应msg_type
 
     private String businessId; // 对应business_id
+    private Long senduserId;//发送者id
 }

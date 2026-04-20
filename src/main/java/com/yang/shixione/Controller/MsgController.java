@@ -26,19 +26,19 @@ public class MsgController {
     @Autowired
     private MsgUnreadCountService msgUnreadCountService;
 
-    // 1. 模拟发送消息（适配JWT，支持给他人发/给自己发）
+    // 1. 模拟发送消息
     @PostMapping("/send")
     public ReturnResult<Void> sendMsg(@RequestBody MsgDTO msgDTO, HttpServletRequest request) {
         // 从Token获取当前登录用户ID（拦截器已解析并存入request）
         Long loginUserId = (Long) request.getAttribute("userId");
 
-        System.out.println("master的修改");
-        // 如果前端没传接收人ID，默认发给登录用户自己
+        // 如果前端没传接收人ID就报错
         if (msgDTO.getUserId() == null) {
-            msgDTO.setUserId(loginUserId);
-            log.info("未指定接收人，默认发送给当前登录用户：{}", loginUserId);
+            return ReturnResult.fail("发送失败,没有指定接收人ID");
+        }else if(msgDTO.getUserId().equals(loginUserId)){
+            return ReturnResult.fail("发送失败不能给自己发消息");
         }
-
+        msgDTO.setSenduserId(loginUserId);
         msgProducer.sendMsg(msgDTO);
         log.info("消息发送成功，接收人ID：{}，消息类型：{}", msgDTO.getUserId(), msgDTO.getMsgType());
         return ReturnResult.success();

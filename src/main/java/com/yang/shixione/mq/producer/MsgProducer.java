@@ -21,7 +21,7 @@ public class MsgProducer {
         try{
             //topic:tag格式，topic=msg_topic,tag=msg_tag
             rocketMQTemplate.convertAndSend("msg_topic:msg_tag", msgDTO);
-            log.info("MQ消息发送成功，接收人ID:{}",msgDTO.getUserId());
+            log.info("MQ消息发送成功，接收人ID:{} 发送人ID:{}",msgDTO.getUserId(), msgDTO.getSenduserId());
         } catch (Exception e){
             log.error("MQ消息发送失败",e);
             throw new MsgBusinessException("消息发送失败："+e.getMessage());

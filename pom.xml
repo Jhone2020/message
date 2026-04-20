@@ -75,6 +75,12 @@
             <version>${mybatis-spring.version}</version>
         </dependency>
 
+        <!-- WebSocket 依赖 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+
         <!-- Redis + 连接池 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -120,7 +126,6 @@
 
     <build>
         <plugins>
-            <!-- 编译插件（指定版本，避免兼容问题） -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -138,11 +143,9 @@
                 </configuration>
             </plugin>
 
-            <!-- Spring Boot打包插件 -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
-                <version>3.3.8</version>
                 <configuration>
                     <excludes>
                         <exclude>

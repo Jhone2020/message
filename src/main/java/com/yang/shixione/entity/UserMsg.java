@@ -19,6 +19,7 @@ public class UserMsg {
     private Date createTime; // 对应create_time
     private Date readTime; // 对应read_time
     private String businessId; // 对应business_id
-    @TableLogic                    // 逻辑删除标记（加分项）
-    private Integer delFlag;
+    @TableLogic
+    private Integer delFlag; // 逻辑删除标记
+    private Long senduserId;//发送者id
 }
