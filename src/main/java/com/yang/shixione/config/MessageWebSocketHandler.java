@@ -1,4 +1,4 @@
-package com.yang.shixione.websocket;
+package com.yang.shixione.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
