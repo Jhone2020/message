@@ -1,7 +1,8 @@
 package com.yang.shixione.Controller;
 
 import com.yang.shixione.common.Result.ReturnResult;
-import com.yang.shixione.websocket.MessageWebSocketHandler;
+
+import com.yang.shixione.config.MessageWebSocketHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;

@@ -1,8 +1,10 @@
 package com.yang.shixione.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yang.shixione.util.JwtUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -22,21 +24,48 @@ public class MessageWebSocketHandler extends TextWebSocketHandler {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
     /**
-     * 连接建立后，保存用户会话
+     * 连接建立后，保存用户会话（Token 认证）
      */
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         log.info("WebSocket 连接建立，sessionId: {}", session.getId());
 
-        // 从 URL 参数中获取 userId（例如：ws://.../ws?userId=1001）
+        Long userId = null;
         String query = session.getUri().getQuery();
-        if (query != null && query.contains("userId=")) {
-            String userIdStr = query.split("userId=")[1].split("&")[0];
-            Long userId = Long.parseLong(userIdStr);
-            onlineUsers.put(userId, session);
-            log.info("用户 {} 上线，当前在线人数: {}", userId, onlineUsers.size());
+
+        if (query != null) {
+            // 方式1：从 token 参数获取（推荐）
+            if (query.contains("token=")) {
+                String token = query.split("token=")[1].split("&")[0];
+                try {
+                    userId = jwtUtil.getUserIdFromToken(token);
+                    log.info("用户 {} 通过 Token 认证成功", userId);
+                } catch (Exception e) {
+                    log.error("Token 无效: {}", e.getMessage());
+                    session.close(CloseStatus.POLICY_VIOLATION);
+                    return;
+                }
+            }
+            // 方式2：兼容旧的 userId 方式（测试用，可以保留）
+            else if (query.contains("userId=")) {
+                String userIdStr = query.split("userId=")[1].split("&")[0];
+                userId = Long.parseLong(userIdStr);
+                log.warn("使用 userId 连接（不安全的测试方式）: {}", userId);
+            }
         }
+
+        if (userId == null) {
+            log.error("连接失败：未提供有效的 token 或 userId");
+            session.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+
+        onlineUsers.put(userId, session);
+        log.info("用户 {} 上线，当前在线人数: {}", userId, onlineUsers.size());
     }
 
     /**
@@ -47,8 +76,7 @@ public class MessageWebSocketHandler extends TextWebSocketHandler {
         String payload = message.getPayload();
         log.info("收到消息: {}", payload);
 
-        // 可以在这里处理客户端发来的消息（比如心跳、已读回执等）
-        // 例如：{"type":"ping"} -> 回复 {"type":"pong"}
+        // 心跳检测
         if ("ping".equals(payload)) {
             session.sendMessage(new TextMessage("pong"));
         }
@@ -80,7 +108,6 @@ public class MessageWebSocketHandler extends TextWebSocketHandler {
             }
         } else {
             log.info("用户 {} 不在线，消息暂存", userId);
-            // 可以存到数据库，用户上线后再推送
         }
     }
 

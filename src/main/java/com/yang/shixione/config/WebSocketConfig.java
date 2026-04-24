@@ -7,9 +7,9 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 @Configuration
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
-    private final com.yang.shixione.websocket.MessageWebSocketHandler messageWebSocketHandler;
+    private final MessageWebSocketHandler messageWebSocketHandler;
 
-    public WebSocketConfig(com.yang.shixione.websocket.MessageWebSocketHandler messageWebSocketHandler) {
+    public WebSocketConfig(MessageWebSocketHandler messageWebSocketHandler) {
         this.messageWebSocketHandler = messageWebSocketHandler;
     }
 

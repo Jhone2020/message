@@ -4,9 +4,10 @@ import com.yang.shixione.DTO.MsgDTO;
 import com.yang.shixione.Service.MsgUnreadCountService;
 import com.yang.shixione.Service.UserMsgService;
 import com.yang.shixione.common.exception.MsgBusinessException;
+import com.yang.shixione.config.MessageWebSocketHandler;
 import com.yang.shixione.entity.UserMsg;
 import com.yang.shixione.util.Md5Util;
-import com.yang.shixione.websocket.MessageWebSocketHandler;
+
 import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
 import org.apache.rocketmq.spring.core.RocketMQListener;
