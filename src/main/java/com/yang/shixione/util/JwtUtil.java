@@ -1,6 +1,5 @@
 package com.yang.shixione.util;
 
-
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -30,17 +29,15 @@ public class JwtUtil {
      * 生成token（存入用户ID）
      */
     public String generateToken(Long userId) {
-        // 1. 生成密钥
         SecretKey key = Keys.hmacShaKeyFor(secret.getBytes());
-        // 2. 设置token的载荷（自定义数据）
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
-        // 3. 生成token
+
         return Jwts.builder()
-                .claims(claims) // 载荷
-                .issuedAt(new Date()) // 签发时间
-                .expiration(new Date(System.currentTimeMillis() + expire)) // 过期时间
-                .signWith(key) // 签名
+                .claims(claims)
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + expire))
+                .signWith(key)
                 .compact();
     }
 
@@ -50,13 +47,11 @@ public class JwtUtil {
     public Long getUserIdFromToken(String token) {
         try {
             SecretKey key = Keys.hmacShaKeyFor(secret.getBytes());
-            // 解析token
             Claims claims = Jwts.parser()
                     .verifyWith(key)
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-            // 获取用户ID
             return claims.get("userId", Long.class);
         } catch (Exception e) {
             throw new RuntimeException("token解析失败：" + e.getMessage());
@@ -74,5 +69,31 @@ public class JwtUtil {
                 .parseSignedClaims(token)
                 .getPayload();
         return claims.getExpiration().before(new Date());
+    }
+
+    /**
+     * 验证Token是否有效（不被篡改且未过期）
+     */
+    public Boolean validateToken(String token) {
+        try {
+            Claims claims = parseToken(token);
+            Date expiration = claims.getExpiration();
+            boolean isExpired = expiration.before(new Date());
+            return !isExpired;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * 解析token，获取所有claims（私有方法）
+     */
+    private Claims parseToken(String token) {
+        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes());
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
     }
 }
