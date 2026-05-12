@@ -20,12 +20,9 @@ public class LoginController {
     UserRegisterService userRegisterService;
 
 
-    /**
-     * 模拟真实登录接口不用真实校验用户名密码
-     */
+
     @PostMapping("/login")
     public ReturnResult<LoginVO> login(@RequestBody LoginDTO loginDTO){
-        //模拟校验（真实项目查询用户表校验）
 
 
         if(userRegisterService.isExistsUser(loginDTO.getUsername(),loginDTO.getPassword())){

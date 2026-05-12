@@ -1,16 +1,21 @@
 package com.yang.shixione.Controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.yang.shixione.DTO.MsgDTO; // 包名小写
-import com.yang.shixione.Service.MsgUnreadCountService; // 包名小写
-import com.yang.shixione.Service.UserMsgService; // 包名小写
-import com.yang.shixione.common.Result.ReturnResult; // 路径修正（按之前的包结构）
+import com.yang.shixione.DTO.MsgDTO;
+import com.yang.shixione.Service.MsgUnreadCountService;
+import com.yang.shixione.Service.UserMsgService;
+import com.yang.shixione.Service.UserRegisterService;
+import com.yang.shixione.common.Result.ReturnResult;
+import com.yang.shixione.entity.User;
 import com.yang.shixione.entity.UserMsg;
 import com.yang.shixione.mq.producer.MsgProducer;
-import jakarta.servlet.http.HttpServletRequest; // Spring Boot 3.x用jakarta，不是javax
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 /**
  * 消息接口Controller（适配JWT鉴权，从Token获取用户ID）
@@ -25,6 +30,8 @@ public class MsgController {
     private UserMsgService userMsgService;
     @Autowired
     private MsgUnreadCountService msgUnreadCountService;
+    @Autowired
+    private UserRegisterService userRegisterService;
 
     // 1. 模拟发送消息
     @PostMapping("/send")
@@ -44,6 +51,35 @@ public class MsgController {
         return ReturnResult.success();
     }
 
+    // 2. 发送给所有用户
+    @PostMapping("/send/all")
+    public ReturnResult<String> sendMsgToAll(@RequestBody MsgDTO msgDTO, HttpServletRequest request) {
+        Long loginUserId = (Long) request.getAttribute("userId");
+        
+        // 获取所有其他用户
+        LambdaQueryWrapper<User> wrapper = new LambdaQueryWrapper<User>()
+                .ne(User::getId, loginUserId);
+        List<User> userList = userRegisterService.list(wrapper);
+        
+        if (userList.isEmpty()) {
+            return ReturnResult.fail("没有其他用户可以发送");
+        }
+        
+        // 遍历发送给每个用户
+        for (User user : userList) {
+            MsgDTO dto = new MsgDTO();
+            dto.setUserId(user.getId());
+            dto.setMsgTitle(msgDTO.getMsgTitle());
+            dto.setMsgContent(msgDTO.getMsgContent());
+            dto.setMsgType(msgDTO.getMsgType());
+            dto.setSenduserId(loginUserId);
+            msgProducer.sendMsg(dto);
+        }
+        
+        log.info("群发消息成功，共发送给{}个用户", userList.size());
+        return ReturnResult.success("群发成功，共发送给" + userList.size() + "个用户");
+    }
+
     // 2. 获取用户未读消息数（从Token取userId，不用传参）
     @GetMapping("/unread")
     public ReturnResult<Integer> unreadMsg(HttpServletRequest request) {
@@ -58,13 +94,16 @@ public class MsgController {
     @GetMapping("/list")
     public ReturnResult<IPage<UserMsg>> getMsgList(
             HttpServletRequest request,
-            @RequestParam(defaultValue = "1") Integer pageNum, // 规范命名：pageNum（不是pagenum）
-            @RequestParam(defaultValue = "10") Integer pageSize // 规范命名：pageSize（不是pagesize）
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "10") Integer pageSize
     ) {
         // 从Token解析用户ID
         Long userId = (Long) request.getAttribute("userId");
+        log.info("查询消息列表 - 用户ID: {}, pageNum: {}, pageSize: {}", userId, pageNum, pageSize);
+        
         IPage<UserMsg> msgList = userMsgService.getMsgList(userId, pageNum, pageSize);
-        log.info("用户{}消息列表查询成功，总条数：{}", userId, msgList.getTotal());
+        log.info("查询结果 - 总条数: {}, 当前页条数: {}, 记录: {}", 
+            msgList.getTotal(), msgList.getRecords().size(), msgList.getRecords());
         return ReturnResult.success(msgList);
     }
 

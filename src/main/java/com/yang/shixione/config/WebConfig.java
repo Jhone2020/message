@@ -22,7 +22,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)
-                .addPathPatterns("/msg/**")//拦截所有消息接口
-                .excludePathPatterns("/user/login");//排除登录接口
+                .addPathPatterns("/msg/**", "/user/list")//拦截所有消息接口和用户列表
+                .excludePathPatterns("/user/login", "/user/register");//排除登录和注册接口
          }
 }

@@ -9,7 +9,9 @@ mybatis-plus:
   global-config:
     db-config:
       id-type: AUTO
-      table-prefix: t_
+      logic-delete-field: delFlag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
   configuration:
     map-underscore-to-camel-case: true
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl

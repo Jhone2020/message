@@ -9,11 +9,13 @@ import com.yang.shixione.mapper.UserMsgMapper;
 import com.yang.shixione.Service.MsgUnreadCountService;
 import com.yang.shixione.Service.UserMsgService;
 import com.yang.shixione.entity.UserMsg;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
 
+@Slf4j
 @Service
 public class UserMsgServiceImpl extends ServiceImpl<UserMsgMapper, UserMsg> implements UserMsgService {
     @Autowired
@@ -21,20 +23,31 @@ public class UserMsgServiceImpl extends ServiceImpl<UserMsgMapper, UserMsg> impl
     //获取用户列表
     @Override
     public IPage<UserMsg> getMsgList(Long userId, Integer pagenum, Integer pagesize) {
-        IPage<UserMsg> page =new Page<>(pagesize,pagesize);
+        log.info("getMsgList - userId: {}, pagenum: {}, pagesize: {}", userId, pagenum, pagesize);
+        
+        IPage<UserMsg> page =new Page<>(pagenum,pagesize);
         LambdaQueryWrapper<UserMsg> queryWrapper = new LambdaQueryWrapper<UserMsg>()
                 .eq(UserMsg::getUserId,userId)
-                .eq(UserMsg::getIsRead,0)
+                .eq(UserMsg::getDelFlag,0)
                 .orderByDesc(UserMsg::getCreateTime);
 
-        return this.page(page,queryWrapper);
+        IPage<UserMsg> result = this.page(page,queryWrapper);
+        log.info("分页结果 - total: {}, records size: {}, current: {}, size: {}", 
+            result.getTotal(), result.getRecords().size(), result.getCurrent(), result.getSize());
+        
+        return result;
     }
 
     //单条消息标为已读
     @Override
     public void readMsg(Long msgId, Long userId) {
-        //查询该用户存在不存在
-        UserMsg userMsg = getById(msgId);
+        //查询该用户存在不存在，同时检查是否已删除
+        LambdaQueryWrapper<UserMsg> wrapper = new LambdaQueryWrapper<UserMsg>()
+                .eq(UserMsg::getId, msgId)
+                .eq(UserMsg::getUserId, userId)
+                .eq(UserMsg::getDelFlag, 0);
+        UserMsg userMsg = this.getOne(wrapper);
+        
         if(userMsg==null){
             throw new RuntimeException("消息不存在或者无权限");
         }
@@ -81,9 +94,8 @@ public class UserMsgServiceImpl extends ServiceImpl<UserMsgMapper, UserMsg> impl
         if (!msg.getUserId().equals(userId)) {
             throw new MsgBusinessException(400, "无权删除");
         }
-        // 3. 逻辑正常 → 可以删除
-        msg.setDelFlag(1);
-        this.updateById(msg);
+        // 3. 使用MyBatis Plus的逻辑删除
+        this.removeById(msgId);
     }
 
 

@@ -1,4 +1,4 @@
-package com.yang.shixione.config;
+package com.yang.shixione;
 
 import com.yang.shixione.util.JwtUtil;
 import org.junit.jupiter.api.AfterEach;
@@ -25,13 +25,13 @@ class MessageWebSocketHandlerTest {
     private JwtUtil jwtUtil;
 
     @InjectMocks
-    private MessageWebSocketHandler handler;
+    private com.yang.shixione.config.MessageWebSocketHandler handler;
 
     private Map<Long, WebSocketSession> onlineUsers;
 
     @BeforeEach
     void setUp() throws Exception {
-        Field field = MessageWebSocketHandler.class.getDeclaredField("onlineUsers");
+        Field field = handler.getClass().getDeclaredField("onlineUsers");
         field.setAccessible(true);
         onlineUsers = (Map<Long, WebSocketSession>) field.get(null);
         onlineUsers.clear();
@@ -80,7 +80,7 @@ class MessageWebSocketHandlerTest {
         onlineUsers.put(1001L, session1);
         onlineUsers.put(1002L, session2);
 
-        int count = MessageWebSocketHandler.getOnlineCount();
+        int count = handler.getOnlineCount();
         assertEquals(2, count);
     }
 }
